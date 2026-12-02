@@ -1,3 +1,15 @@
 # FitNest
-Free, private, local-first fitness tracker (PWA). No account, no ads, no tracking. Data stays in the browser.
-Features: calorie and macro log with common foods, workouts with sets and MET calorie estimates, live GPS walk/run timer, water, steps, sleep, weight, habits with streaks, charts, JSON/CSV export, dark mode, offline.
+
+Free fitness and food tracker (installable web app). Live: https://akiburrahman524-cyber.github.io/fitnest/
+
+- Local-first: works with no account. Data in browser localStorage.
+- Optional account + cloud backup via Supabase (Free plan). Row-level security: each user reads/writes only their own rows.
+- Plans: Free and Plus (RM 10.00/month before tax). **Billing is not connected.** `payments.js` is a stub; `config.js` holds the plan table and the tax setting (rate is `null` until the operator sets it).
+- Food data: USDA FoodData Central SR Legacy (public domain, CC0) in `data/fooddb.js`; packaged products via Open Food Facts API (ODbL, user-contributed). Dishes are recipe-based estimates computed from USDA ingredient values (recipe weights are ours, labelled "Estimate").
+- Not medical advice. Cannot read watch/phone sensors, HealthKit or Health Connect.
+
+## Going live with payments (not done)
+1. Pick a payment provider; set `Payments.PROVIDER`, implement `startCheckout()` to create a hosted checkout.
+2. Webhook (server side, secret key) writes `plan='plus'`, `plan_until` into `public.entitlements`.
+3. Set `CFG.TAX` after confirming the correct tax and registration. Have the privacy notice reviewed.
+4. Optional: SMTP sender for password-reset emails.

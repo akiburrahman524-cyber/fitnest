@@ -36,3 +36,14 @@ svg text{fill:var(--mu);font-size:10px}
 .timer{font-size:44px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .empty{text-align:center;color:var(--mu);padding:14px 4px;font-size:14px}
 a{color:var(--ac2)}
+
+#modal .sheet.full{max-height:100vh;height:100%;border-radius:0}
+#modal:has(.sheet.full){align-items:stretch}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--tx);border:2px solid var(--ln);margin:6px 0;border-radius:14px;font-weight:600}
+.opt.on{border-color:var(--ac);background:rgba(16,185,129,.1)}.opt span{font-size:22px}
+.chk-l{display:flex!important;gap:10px;align-items:flex-start;color:var(--tx)!important;font-size:14px!important;margin:12px 0!important}.chk-l input{width:22px;min-height:22px;margin-top:2px;flex:none}
+.badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;background:var(--ln);color:var(--mu)}
+.badge.USDA{background:#dbeafe;color:#1d4ed8}.badge.Estimate{background:#fef3c7;color:#92400e}.badge.OFF{background:#ede9fe;color:#6d28d9}.badge.Yours{background:#d1fae5;color:#047857}
+body.dark .badge.USDA{background:#1e3a8a;color:#bfdbfe}body.dark .badge.Estimate{background:#78350f;color:#fde68a}body.dark .badge.OFF{background:#4c1d95;color:#ddd6fe}body.dark .badge.Yours{background:#064e3b;color:#a7f3d0}
+#priv{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none;align-items:flex-end;justify-content:center}
+#priv .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px 24px}

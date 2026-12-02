@@ -33,7 +33,7 @@ const FOODS = [ // name, serving, kcal, protein, carb, fat
   ['Whey protein shake', '1 scoop', 120, 24, 3, 1.5], ['Peanut butter', '1 tbsp', 95, 4, 3, 8], ['Cheese', '1 slice', 110, 7, 0.5, 9], ['Butter / ghee', '1 tsp', 40, 0, 0, 4.5],
   ['Coconut water', '1 cup', 46, 2, 9, 0.5], ['Dates', '2 pieces', 130, 1, 35, 0.1], ['Boiled corn', '1 ear', 130, 5, 29, 1.8], ['Sandwich (chicken)', '1 sandwich', 350, 22, 35, 12]];
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
-const DEF = () => ({ v: 1, profile: { name: '', sex: 'male', age: 28, height: 170, weight: 70, activity: 1.4, goal: 'maintain' }, goals: { cal: 2000, water: 2500, steps: 8000, workout: 30 }, units: 'kg', theme: 'auto', logs: {}, habits: [], habitLog: {}, customFoods: [], onboarded: false });
+const DEF = () => ({ v: 1, profile: { name: '', sex: 'male', age: 28, height: 170, weight: 70, activity: 1.4, goal: 'maintain', country: '', pace: 0.5, diet: 'any', target: 0 }, goals: { cal: 2000, water: 2500, steps: 8000, workout: 30 }, units: 'kg', theme: 'auto', logs: {}, habits: [], habitLog: {}, customFoods: [], onboarded: false, consent: null, macroPct: { p: 25, c: 45, f: 30 }, fast: null, fasts: [], lastSync: '' });
 let S;
 function load() { try { const r = JSON.parse(localStorage.getItem(KEY)); S = Object.assign(DEF(), r || {}); S.profile = Object.assign(DEF().profile, S.profile); S.goals = Object.assign(DEF().goals, S.goals); } catch (e) { S = DEF(); } }
 let saveFail = false;
@@ -46,7 +46,7 @@ const wMin = d => Lr(d).workouts.reduce((a, w) => a + (w.min || 0), 0);
 const kg2u = k => S.units === 'lb' ? k * 2.20462 : k; const u2kg = v => S.units === 'lb' ? v / 2.20462 : v;
 const wfmt = k => k ? (Math.round(kg2u(k) * 10) / 10) + ' ' + S.units : '-';
 function bmr() { const p = S.profile; return 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'female' ? -161 : 5); }
-function suggestCal() { const t = bmr() * S.profile.activity; const adj = { lose: -450, maintain: 0, gain: 300 }[S.profile.goal] || 0; return Math.max(1200, Math.round((t + adj) / 10) * 10); }
+function suggestCal() { const t = bmr() * S.profile.activity; const pace = S.profile.pace || 0.5; const adj = S.profile.goal === 'lose' ? -(pace * 7700 / 7) : S.profile.goal === 'gain' ? 300 : 0; return Math.max(1200, Math.round((t + adj) / 10) * 10); }
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
 function applyTheme() { const dark = S.theme === 'dark' || (S.theme === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches); document.body.classList.toggle('dark', dark); document.querySelector('meta[name=theme-color]').content = dark ? '#0b1118' : '#f4f6f9'; }
 function modal(html) { const m = $('#modal'); m.innerHTML = '<div class="sheet">' + html + '</div>'; m.hidden = false; m.onclick = e => { if (e.target === m) closeM(); }; }
@@ -98,7 +98,7 @@ function vFood() {
   const byMeal = MEALS.map(m => { const it = l.food.filter(f => f.meal === m); if (!it.length) return ''; return `<div class="card"><div class="row sp"><h2>${m}</h2><span class="sm mu">${Math.round(it.reduce((a, f) => a + f.kcal, 0))} kcal</span></div>${it.map(f => `<div class="item"><div class="grow"><b>${esc(f.name)}</b><div class="sm mu">${f.qty !== 1 ? f.qty + ' × ' : ''}${esc(f.serving || '')} · P${Math.round(f.p)} C${Math.round(f.c)} F${Math.round(f.f)}</div></div><b>${Math.round(f.kcal)}</b><button class="ghost" data-a="delf" data-id="${f.id}" aria-label="Delete">🗑</button></div>`).join('')}</div>`; }).join('');
   return `<h1>Food</h1><div class="card">${dayBar()}</div>
   <div class="card row sp"><div><div class="big">${Math.round(inn)}<span class="sm mu"> / ${S.goals.cal} kcal</span></div></div><button data-a="addfood" data-m="${defMeal()}">+ Add food</button></div>${bar(inn, S.goals.cal)}
-  ${byMeal || '<div class="card empty">Nothing logged yet. Search common foods (including Bangladeshi and Malaysian dishes) or add your own.</div>'}
+  ${byMeal || '<div class="card empty">Nothing logged yet. Search foods and dishes from many countries, or add your own.</div>'}
   <div class="sm mu" style="margin-top:6px">Calories are typical estimates per serving. Your own foods can be saved and reused.</div>`;
 }
 function defMeal() { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 16 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks'; }
@@ -144,9 +144,9 @@ function vMore() {
   <div class="card"><h2>Daily goals</h2><div class="grid"><div><label>Calories</label><input id="g_cal" type="number" inputmode="numeric" value="${g.cal}"></div><div><label>Water (ml)</label><input id="g_water" type="number" inputmode="numeric" value="${g.water}"></div><div><label>Steps</label><input id="g_steps" type="number" inputmode="numeric" value="${g.steps}"></div><div><label>Active min</label><input id="g_workout" type="number" inputmode="numeric" value="${g.workout}"></div></div><button style="margin-top:10px" data-a="savegoals">Save goals</button></div>
   <div class="card"><h2>App</h2><label>Weight unit</label><select id="s_units"><option value="kg" ${S.units === 'kg' ? 'selected' : ''}>Kilograms</option><option value="lb" ${S.units === 'lb' ? 'selected' : ''}>Pounds</option></select>
   <label>Theme</label><select id="s_theme">${['auto', 'light', 'dark'].map(t => `<option ${S.theme === t ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="sec" style="margin-top:10px" data-a="saveapp">Apply</button></div>
-  <div class="card"><h2>Your data</h2><div class="sm mu" style="margin-bottom:8px">Everything is stored only on this device. Export a backup regularly: clearing browser data deletes it.</div>
+  <div class="card"><h2>Your data</h2><div class="sm mu" style="margin-bottom:8px">Your data is stored on this device. Without an account it never leaves it. Export a backup regularly: clearing browser data deletes it.</div>
   <div class="row" style="flex-wrap:wrap"><button class="sec" data-a="expjson">Backup (JSON)</button><button class="sec" data-a="expcsv">Export CSV</button><button class="sec" data-a="impjson">Restore backup</button><button class="dng" data-a="wipe">Erase all</button></div><input id="file" type="file" accept="application/json" hidden></div>
-  <div class="card"><h2>Privacy</h2><div class="sm">No account. No ads. No tracking, analytics or cookies. Nothing you enter is sent to any server: it never leaves your device. Location (live tracker only) is used while the tracker is open and is not stored except the distance.</div></div>
+  <div class="card"><h2>Privacy</h2><div class="sm">${PRIV_SHORT}</div><button class="sec sm" style="margin-top:8px" data-a="privacy">Read full privacy notice</button></div>
   <div class="card"><h2>Install</h2><div class="sm">iPhone: Safari → Share → Add to Home Screen. Android: browser menu → Install app. Works offline once opened.</div></div>
   <div class="card sm mu">FitNest gives estimates for general wellness and is not medical advice. Talk to a doctor before big changes to diet or exercise.<br>It cannot read watch or phone step sensors; enter steps manually.</div>`;
 }
@@ -297,6 +297,6 @@ document.addEventListener('change', e => {
   const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (!validImport(o)) throw 0; if (!confirm('Replace current data with this backup?')) return; S = Object.assign(DEF(), o); save(); applyTheme(); render(); toast('Backup restored'); } catch (x) { toast('That file is not a valid FitNest backup'); } }; r.readAsText(e.target.files[0]); e.target.value = '';
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && day !== today() && tab === 'today' && !$('#modal').innerHTML) { /* keep viewed day */ } });
-load(); applyTheme(); render(); if (!S.onboarded) onboard();
+load(); applyTheme(); render();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
