@@ -88,14 +88,14 @@ function habStreak(id) { let n = 0, d = today(); if (!(S.habitLog[d] || []).incl
 
 function vWorkouts() {
   const l = Lr(day);
-  const list = l.workouts.map(w => `<div class="item"><div style="font-size:24px">${(ACT.find(a => a[0] === w.type) || ACT[15])[2]}</div><div class="grow"><b>${esc(w.name || w.type)}</b><div class="sm mu">${w.min} min · ${Math.round(w.kcal || 0)} kcal${w.dist ? ' · ' + w.dist.toFixed(2) + ' km' : ''}${w.sets && w.sets.length ? ' · ' + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') : ''}</div>${(w.sets || []).map(s => `<div class="sm mu">${esc(s.ex)}: ${s.reps}${s.w ? ' × ' + s.w + ' kg' : ''}</div>`).join('')}</div><button class="ghost" data-a="delw" data-id="${w.id}" aria-label="Delete">🗑</button></div>`).join('');
+  const list = l.workouts.map(w => `<div class="item">${actVis(w.type)}<div class="grow"><b>${esc(w.name || w.type)}</b><div class="sm mu">${w.min} min · ${Math.round(w.kcal || 0)} kcal${w.dist ? ' · ' + w.dist.toFixed(2) + ' km' : ''}${w.sets && w.sets.length ? ' · ' + w.sets.length + (w.sets.length === 1 ? ' set' : ' sets') : ''}</div>${(w.sets || []).map(s => `<div class="sm mu">${esc(s.ex)}: ${s.reps}${s.w ? ' × ' + s.w + ' kg' : ''}</div>`).join('')}</div><button class="ghost" data-a="delw" data-id="${w.id}" aria-label="Delete">🗑</button></div>`).join('');
   return `<h1>Workouts</h1><div class="card">${dayBar()}</div>
   <div class="grid"><button data-a="addw">+ Log workout</button><button class="sec" data-a="tracker">📍 Live tracker</button></div>
   <div class="card"><div class="row sp"><h2>${fmtDay(day)}</h2><span class="sm mu">${wMin(day)} min · ${Math.round(kcalOut(day))} kcal</span></div>${list || '<div class="empty">No workouts logged. Tap “Log workout” or start a live walk/run.</div>'}</div>`;
 }
 function vFood() {
   const l = Lr(day), inn = kcalIn(day);
-  const byMeal = MEALS.map(m => { const it = l.food.filter(f => f.meal === m); if (!it.length) return ''; return `<div class="card"><div class="row sp"><h2>${m}</h2><span class="sm mu">${Math.round(it.reduce((a, f) => a + f.kcal, 0))} kcal</span></div>${it.map(f => `<div class="item"><div class="grow"><b>${esc(f.name)}</b><div class="sm mu">${f.qty !== 1 ? f.qty + ' × ' : ''}${esc(f.serving || '')} · P${Math.round(f.p)} C${Math.round(f.c)} F${Math.round(f.f)}</div></div><b>${Math.round(f.kcal)}</b><button class="ghost" data-a="delf" data-id="${f.id}" aria-label="Delete">🗑</button></div>`).join('')}</div>`; }).join('');
+  const byMeal = MEALS.map(m => { const it = l.food.filter(f => f.meal === m); if (!it.length) return ''; return `<div class="card"><div class="row sp"><h2>${m}</h2><span class="sm mu">${Math.round(it.reduce((a, f) => a + f.kcal, 0))} kcal</span></div>${it.map(f => `<div class="item">${foodVis(f.name, '', '')}<div class="grow"><b>${esc(f.name)}</b><div class="sm mu">${f.qty !== 1 ? f.qty + ' × ' : ''}${esc(f.serving || '')} · P${Math.round(f.p)} C${Math.round(f.c)} F${Math.round(f.f)}</div></div><b>${Math.round(f.kcal)}</b><button class="ghost" data-a="delf" data-id="${f.id}" aria-label="Delete">🗑</button></div>`).join('')}</div>`; }).join('');
   return `<h1>Food</h1><div class="card">${dayBar()}</div>
   <div class="card row sp"><div><div class="big">${Math.round(inn)}<span class="sm mu"> / ${S.goals.cal} kcal</span></div></div><button data-a="addfood" data-m="${defMeal()}">+ Add food</button></div>${bar(inn, S.goals.cal)}
   ${byMeal || '<div class="card empty">Nothing logged yet. Search foods and dishes from many countries, or add your own.</div>'}
@@ -168,7 +168,7 @@ function formNum(title, label, val, ok, step) {
 function addWorkout() {
   let type = 'Running', sets = [];
   const draw = () => {
-    modal(`<h2>Log workout</h2><div class="tabs" style="flex-wrap:wrap;overflow:visible">${ACT.map(a => `<button class="chip ${type === a[0] ? 'on' : ''}" data-t="${a[0]}">${a[2]} ${a[0]}</button>`).join('')}</div>
+    modal(`<h2>Log workout</h2><div class="tabs" style="flex-wrap:wrap;overflow:visible">${ACT.map(a => `<button class="chip ${type === a[0] ? 'on' : ''}" data-t="${a[0]}">${actIcon(a[0], 18)} ${a[0]}</button>`).join('')}</div>
     <div class="grid"><div><label>Duration (min)</label><input id="w_min" type="number" inputmode="numeric" value="${draw.min || 30}"></div><div><label>Distance km (optional)</label><input id="w_dist" type="number" inputmode="decimal" step="0.01" value="${draw.dist || ''}"></div></div>
     <label>Name / note (optional)</label><input id="w_name" maxlength="40" value="${esc(draw.nm || '')}">
     ${type === 'Strength training' ? `<div class="card" style="margin:10px 0"><h3>Sets</h3>${sets.map((s, i) => `<div class="item sm"><div class="grow">${esc(s.ex)}: ${s.reps}${s.w ? ' × ' + s.w + ' kg' : ''}</div><button class="ghost" data-d="${i}">✕</button></div>`).join('')}

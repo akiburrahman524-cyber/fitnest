@@ -50,3 +50,5 @@ body.dark .badge.USDA{background:#1e3a8a;color:#bfdbfe}body.dark .badge.Estimate
 
 .flag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;margin:2px 4px 2px 0;background:#fee2e2;color:#991b1b}body.dark .flag{background:#7f1d1d;color:#fecaca}
 .frow{align-items:center;gap:10px}.plus{width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}
+
+.vis{width:44px;height:44px;min-width:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:hsl(var(--h) 65% 91%);color:hsl(var(--h) 55% 30%)}body.dark .vis{background:hsl(var(--h) 30% 22%);color:hsl(var(--h) 65% 78%)}.chip svg{vertical-align:-4px}

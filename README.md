@@ -19,3 +19,6 @@ Per-food flags use the NHS per-100 g "high" cut-offs (fat 17.5 g, saturated fat 
 
 ## Eating out (OpenStreetMap)
 Opt-in nearby food places from OpenStreetMap via Overpass (position rounded to ~100 m, nothing stored), matched by cuisine/diet/name tags, with Google/Apple Maps links. No menus, no reviews. Public Overpass servers are free but can be slow or down.
+
+## Visuals
+All icons are original inline SVG line drawings made for FitNest (visuals.js): 16 workout pictograms, 21 food-type pictograms, a shop-front sign for map places. No photos, no external images, no AI-generated art, no licence attribution needed. Rendered in colour tiles, light and dark mode.
