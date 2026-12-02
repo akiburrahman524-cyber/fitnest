@@ -239,7 +239,7 @@ function reportView() {
 const _vFood = vFood, _vToday = vToday, _vMore = vMore;
 vFood = function () {
   let h = _vFood(); const c = S.profile.country;
-  const extra = `<div class="grid" style="margin:10px 0"><button class="sec" data-g="guide">🥗 Eating guide</button><button class="sec" data-g="report">📊 Weekly report${isPlus() ? '' : ' 🔒'}</button></div><div class="sm mu">Showing foods for: <b>${c ? esc(countryName(c)) : 'all countries'}</b> (change in More)</div>`;
+  const extra = `<div class="grid" style="margin:10px 0"><button class="sec" data-g="guide">🥗 Eating guide</button><button class="sec" data-g="report">📊 Weekly report${isPlus() ? '' : ' 🔒'}</button><button class="sec" data-e="eatout" style="grid-column:1/-1">🍽 Eating out near me</button></div><div class="sm mu">Showing foods for: <b>${c ? esc(countryName(c)) : 'all countries'}</b> (change in More)</div>`;
   return h.replace(/<\/div>\s*<div class="card row sp">/, '</div>' + extra + '<div class="card row sp">');
 };
 vToday = function () {

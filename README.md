@@ -16,3 +16,6 @@ Free fitness and food tracker (installable web app). Live: https://akiburrahman5
 
 ## Food guidance (eat less / eat instead)
 Per-food flags use the NHS per-100 g "high" cut-offs (fat 17.5 g, saturated fat 5 g, sugars 22.5 g, salt 1.5 g / 600 mg sodium): https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/how-to-read-food-labels/ . Swaps come from the bundled dish list, same meal type, your country and diet. General information, not medical advice. Dish salt is not flagged (recipes omit added salt). Drinks are not flagged.
+
+## Eating out (OpenStreetMap)
+Opt-in nearby food places from OpenStreetMap via Overpass (position rounded to ~100 m, nothing stored), matched by cuisine/diet/name tags, with Google/Apple Maps links. No menus, no reviews. Public Overpass servers are free but can be slow or down.
