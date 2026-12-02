@@ -47,3 +47,5 @@ a{color:var(--ac2)}
 body.dark .badge.USDA{background:#1e3a8a;color:#bfdbfe}body.dark .badge.Estimate{background:#78350f;color:#fde68a}body.dark .badge.OFF{background:#4c1d95;color:#ddd6fe}body.dark .badge.Yours{background:#064e3b;color:#a7f3d0}
 #priv{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none;align-items:flex-end;justify-content:center}
 #priv .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px 24px}
+
+.flag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;margin:2px 4px 2px 0;background:#fee2e2;color:#991b1b}body.dark .flag{background:#7f1d1d;color:#fecaca}

@@ -16,7 +16,7 @@ function dietOK(keys, diet) {
 const dishKeys = d => d.ing.map(i => i[0]);
 const r1 = n => Math.round(n * 10) / 10;
 function macroG(kcal, pct) { return { p: Math.round(kcal * pct.p / 100 / 4), c: Math.round(kcal * pct.c / 100 / 4), f: Math.round(kcal * pct.f / 100 / 9) }; }
-const nutr = (n, m) => ({ kcal: n.kcal * m, p: n.p * m, c: n.c * m, f: n.f * m, fib: (n.fib || 0) * m, sug: (n.sug || 0) * m, na: (n.na || 0) * m });
+const nutr = (n, m) => ({ kcal: n.kcal * m, p: n.p * m, c: n.c * m, f: n.f * m, fib: (n.fib || 0) * m, sug: (n.sug || 0) * m, na: (n.na || 0) * m, sat: (n.sat || 0) * m });
 function dishList(country) { return DB.dishes.filter(d => !country || d.cc.includes(country)); }
 const ingArr = () => Object.entries(DB.ingredients).map(([k, v]) => Object.assign({ key: k }, v));
 const cleanName = n => n.replace(/,\s*(raw|all commercial varieties|without salt|NFS)\s*$/i, '').replace(/^(\w)/, c => c.toUpperCase());
@@ -54,6 +54,42 @@ function foodDraw() {
   window.__rows = rows;
   const fq = $('#fq'); if (fq) fq.oninput = () => { FQ.q = fq.value; const lst = $('#flist'); const keep = fq.selectionStart; foodDraw(); const n = $('#fq'); n.focus(); n.setSelectionRange(keep, keep); };
 }
+
+/* ---- per-food guidance: NHS per-100g "high" cut-offs (traffic-light labels), general guidance only ---- */
+const NHS_URL = 'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/how-to-read-food-labels/';
+const HIGH = [['f', 'fat', 17.5, 'g'], ['sat', 'saturated fat', 5, 'g'], ['sug', 'sugars', 22.5, 'g'], ['na', 'salt', 600, 'mg sodium']];
+function per100(base, grams) { const k = 100 / grams, o = {}; ['kcal', 'f', 'sat', 'sug', 'na'].forEach(x => o[x] = (base[x] || 0) * k); return o; }
+function flagsFor(p100, useSalt) { return HIGH.filter(h => (h[0] !== 'na' || useSalt) && p100[h[0]] > h[2]).map(h => h[0]); }
+const FLAGTXT = { f: 'fat', sat: 'saturated fat', sug: 'sugars', na: 'salt' };
+function swapsFor(d) {
+  const goal = S.profile.goal, c = S.profile.country, diet = S.profile.diet;
+  const f0 = flagsFor(per100(d.n, d.grams), false);
+  if (goal !== 'lose' && !f0.length) return { list: [], flags: f0 };
+  let pool = DB.dishes.filter(x => x.id !== d.id && x.meal === d.meal && dietOK(dishKeys(x), diet));
+  const local = c ? pool.filter(x => x.cc.includes(c)) : [];
+  const scope = local.length ? 'local' : 'all'; if (local.length) pool = local;
+  pool = pool.filter(x => { const fx = flagsFor(per100(x.n, x.grams), false); return fx.length <= f0.length && (goal === 'lose' ? x.n.kcal <= d.n.kcal * 0.85 : fx.length < f0.length || x.n.sat < d.n.sat * 0.7); });
+  pool.sort((a, b) => b.n.kcal - a.n.kcal);
+  return { list: pool.slice(0, 3), flags: f0, scope, local: local.length };
+}
+function guidanceHtml(item, base, grams, mult) {
+  const isDrink = item.kind === 'ing' ? /Beverages/.test(item.i.cat) : item.kind === 'dish' ? item.d.meal === 'drink' : false;
+  const head = '<div class="sm" style="margin-top:10px"><b>Eat less / eat instead</b> <span class="badge">General guidance</span></div>';
+  const foot = `<div class="sm mu" style="margin-top:6px">General information, not medical advice. "High" uses the NHS per-100 g label cut-offs (fat over 17.5 g, saturated fat over 5 g, sugars over 22.5 g, salt over 1.5 g) <a href="${NHS_URL}" target="_blank" rel="noopener">NHS</a>. Always talk to a doctor or dietitian about your own needs.</div>`;
+  if (!grams || item.kind === 'custom') return head + '<div class="sm mu">Not enough nutrient detail for this food to give guidance.</div>' + foot;
+  if (isDrink) return head + '<div class="sm mu">Drinks use different NHS cut-offs, so FitNest does not flag them.</div>' + foot;
+  const p = per100(base, grams), fl = flagsFor(p, item.kind !== 'dish');
+  let h = head;
+  if (fl.length) h += '<div style="margin-top:4px">' + fl.map(k => `<span class="flag">High in ${FLAGTXT[k]}</span>`).join('') + `</div><div class="sm mu">Per 100 g: ${fl.map(k => { const v = p[k]; return FLAGTXT[k] + ' ' + (k === 'na' ? Math.round(v) + ' mg sodium' : r1(v) + ' g'); }).join(', ')}. Have it less often or in smaller portions.</div>`;
+  else h += '<div class="sm mu" style="margin-top:4px">Nothing flagged as high per 100 g.</div>';
+  if (item.kind === 'dish') h += '<div class="sm mu">Salt is not flagged for dishes because recipes here leave out added salt and sauces.</div>';
+  if (item.kind === 'dish') {
+    const sw = swapsFor(item.d);
+    if (sw.list.length) h += `<div class="sm" style="margin-top:6px"><b>Lighter options${sw.scope === 'local' ? ' in your country list' : ' (all countries)'}</b></div>` + sw.list.map(x => `<div class="sm mu">• ${esc(x.name)}: ${Math.round(x.n.kcal)} kcal per ${esc(x.serving)} (this one ${Math.round(item.d.n.kcal)})</div>`).join('') + '<div class="sm mu">Same meal type, matches your diet setting, from the FitNest list. Estimates.</div>';
+    else if (S.profile.goal === 'lose') h += '<div class="sm mu" style="margin-top:6px">No clearly lighter dish of the same type found in the list for your settings.</div>';
+  } else if (item.kind === 'ing') h += '<div class="sm mu" style="margin-top:6px">Swaps are shown for dishes only.</div>';
+  return h + foot;
+}
 function qtyView(item) {
   const m = FQ.meal; let base, units = [], label = '', note = '', badge = '', src = '';
   if (item.kind === 'dish') { const d = item.d; base = d.n; units = [['1 serving (' + d.serving + ')', 1]]; [0.5, 1.5, 2].forEach(x => units.push([x + ' servings', x])); note = d.note || ''; badge = 'Estimate (recipe-based). Typical home recipe, USDA ingredient values. Your portion will differ.'; src = 'Estimate'; }
@@ -63,8 +99,8 @@ function qtyView(item) {
   const unitCount = units.length;
   modal(`<h2>${esc(item.name)}</h2><div class="sm mu">${esc(badge)}</div>${note ? `<div class="sm" style="margin-top:6px;color:var(--wa)">${esc(note)}</div>` : ''}
   <label>Portion</label><select id="q_u">${units.map((u, i) => `<option value="${i}">${esc(u[0])}</option>`).join('')}</select><label>How many</label><input id="q_n" type="number" inputmode="decimal" step="0.25" value="1">
-  <div class="card" id="q_p" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="sec grow" id="q_b">Back</button><button class="grow" id="q_ok">Add to ${m}</button></div>`);
-  const calc = () => { const mult = units[+$('#q_u').value][1] * num($('#q_n').value); const n = nutr(Object.assign({ fib: 0, sug: 0, na: 0 }, base), mult); $('#q_p').innerHTML = `<div class="row sp"><b class="big">${Math.round(n.kcal)}</b><span class="mu">kcal</span></div><div class="sm mu">Protein ${r1(n.p)} g · Carbs ${r1(n.c)} g · Fat ${r1(n.f)} g${n.fib ? ' · Fibre ' + r1(n.fib) + ' g' : ''}${n.na ? ' · Sodium ' + Math.round(n.na) + ' mg' : ''}</div>`; return { n, mult }; };
+  <div class="card" id="q_p" style="margin-top:10px"></div><div id="q_g">${guidanceHtml(item, base, item.kind === 'dish' ? item.d.grams : item.kind === 'custom' ? 0 : 100)}</div><div class="row" style="margin-top:12px"><button class="sec grow" id="q_b">Back</button><button class="grow" id="q_ok">Add to ${m}</button></div>`);
+  const calc = () => { const mult = units[+$('#q_u').value][1] * num($('#q_n').value); const n = nutr(Object.assign({ fib: 0, sug: 0, na: 0 }, base), mult); $('#q_p').innerHTML = `<div class="row sp"><b class="big">${Math.round(n.kcal)}</b><span class="mu">kcal</span></div><div class="sm mu">Protein ${r1(n.p)} g · Carbs ${r1(n.c)} g · Fat ${r1(n.f)} g${n.fib ? ' · Fibre ' + r1(n.fib) + ' g' : ''}${n.na ? ' · Sodium ' + Math.round(n.na) + ' mg' : ''}${n.sat ? ' · Sat fat ' + r1(n.sat) + ' g' : ''}${n.sug ? ' · Sugars ' + r1(n.sug) + ' g' : ''}</div>`; return { n, mult }; };
   $('#q_u').onchange = calc; $('#q_n').oninput = calc; calc();
   $('#q_b').onclick = foodDraw;
   $('#q_ok').onclick = () => { const { n, mult } = calc(), cnt = num($('#q_n').value); if (cnt <= 0 || cnt > 100 || n.kcal > 20000) return toast('Enter a sensible amount'); const u = units[+$('#q_u').value][0]; L(day).food.push({ id: uid(), meal: m, name: item.name, serving: cnt + ' × ' + u, qty: 1, kcal: n.kcal, p: n.p, c: n.c, f: n.f, src }); save(); closeM(); render(); toast('Added'); };
@@ -79,7 +115,7 @@ function offMap(p) {
   const n = p.nutriments || {}; const k = n['energy-kcal_100g'] ?? (n['energy_100g'] != null ? n['energy_100g'] / 4.184 : null);
   if (!p.product_name || k == null || !isFinite(k)) return null;
   const sv = parseFloat(p.serving_quantity);
-  return { name: p.product_name.slice(0, 80), brand: (p.brands || '').split(',')[0], code: p.code, per100: { kcal: +k, p: +(n.proteins_100g || 0), c: +(n.carbohydrates_100g || 0), f: +(n.fat_100g || 0), fib: +(n.fiber_100g || 0), sug: +(n.sugars_100g || 0), na: +((n.sodium_100g || 0) * 1000) }, serv: isFinite(sv) && sv > 0 ? sv : 0, servTxt: p.serving_size || 'serving' };
+  return { name: p.product_name.slice(0, 80), brand: (p.brands || '').split(',')[0], code: p.code, per100: { kcal: +k, p: +(n.proteins_100g || 0), c: +(n.carbohydrates_100g || 0), f: +(n.fat_100g || 0), fib: +(n.fiber_100g || 0), sug: +(n.sugars_100g || 0), sat: +(n['saturated-fat_100g'] || 0), na: +((n.sodium_100g || 0) * 1000) }, serv: isFinite(sv) && sv > 0 ? sv : 0, servTxt: p.serving_size || 'serving' };
 }
 const OFF_F = 'code,product_name,brands,nutriments,serving_size,serving_quantity';
 async function offFetch(url) { const r = await fetch(url); if (!r.ok) throw new Error('Open Food Facts returned an error (' + r.status + '). Try again in a minute.'); return r.json(); }

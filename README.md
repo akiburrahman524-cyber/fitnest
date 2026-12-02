@@ -13,3 +13,6 @@ Free fitness and food tracker (installable web app). Live: https://akiburrahman5
 2. Webhook (server side, secret key) writes `plan='plus'`, `plan_until` into `public.entitlements`.
 3. Set `CFG.TAX` after confirming the correct tax and registration. Have the privacy notice reviewed.
 4. Optional: SMTP sender for password-reset emails.
+
+## Food guidance (eat less / eat instead)
+Per-food flags use the NHS per-100 g "high" cut-offs (fat 17.5 g, saturated fat 5 g, sugars 22.5 g, salt 1.5 g / 600 mg sodium): https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/how-to-read-food-labels/ . Swaps come from the bundled dish list, same meal type, your country and diet. General information, not medical advice. Dish salt is not flagged (recipes omit added salt). Drinks are not flagged.
