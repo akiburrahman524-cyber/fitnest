@@ -49,3 +49,4 @@ body.dark .badge.USDA{background:#1e3a8a;color:#bfdbfe}body.dark .badge.Estimate
 #priv .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 14px 24px}
 
 .flag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px;margin:2px 4px 2px 0;background:#fee2e2;color:#991b1b}body.dark .flag{background:#7f1d1d;color:#fecaca}
+.frow{align-items:center;gap:10px}.plus{width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center}

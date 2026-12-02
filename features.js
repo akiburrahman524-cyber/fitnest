@@ -38,6 +38,18 @@ function foodRows() {
   if (FQ.src === 'off') return (FQ.off || []).map(p => ({ kind: 'off', name: p.name, sub: (p.brand ? p.brand + ' · ' : '') + 'per 100 g', kcal: p.per100.kcal, badge: 'OFF', p }));
   return rows;
 }
+
+function rowInfo(r) {
+  if (r.kind === 'dish') return { kcal: r.d.n.kcal, p: r.d.n.p, c: r.d.n.c, f: r.d.n.f, serv: '1 serving (' + r.d.serving + ')', mult: 1, unit: '1 × 1 serving (' + r.d.serving + ')', base: r.d.n };
+  if (r.kind === 'ing') { const g = r.i.portions.find(p => p[1] > 0); const m = g ? g[1] / 100 : 1, b = r.i.per100; return { kcal: b.kcal * m, p: b.p * m, c: b.c * m, f: b.f * m, serv: g ? g[0] + ' (' + Math.round(g[1]) + ' g)' : '100 g', mult: m, unit: '1 × ' + (g ? g[0] + ' (' + Math.round(g[1]) + ' g)' : '100 g'), base: b }; }
+  if (r.kind === 'off') { const m = r.p.serv ? r.p.serv / 100 : 1, b = r.p.per100; return { kcal: b.kcal * m, p: b.p * m, c: b.c * m, f: b.f * m, serv: r.p.serv ? r.p.servTxt + ' (' + r.p.serv + ' g)' : '100 g', mult: m, unit: '1 × ' + (r.p.serv ? r.p.servTxt + ' (' + r.p.serv + ' g)' : '100 g'), base: b }; }
+  const f = r.f; return { kcal: f.kcal, p: f.p, c: f.c, f: f.f, serv: '1 ' + f.serving, mult: 1, unit: '1 × 1 ' + f.serving, base: { kcal: f.kcal, p: f.p, c: f.c, f: f.f } };
+}
+function quickAdd(i) {
+  const r = window.__rows[i]; if (!r) return; const x = rowInfo(r), n = nutr(Object.assign({ fib: 0, sug: 0, na: 0 }, x.base), x.mult);
+  const src = { dish: 'Estimate', ing: 'USDA', off: 'OFF', custom: 'Custom' }[r.kind];
+  L(day).food.push({ id: uid(), meal: FQ.meal, name: r.name, serving: x.unit, qty: 1, kcal: n.kcal, p: n.p, c: n.c, f: n.f, src }); save(); render(); toast('Added to ' + FQ.meal + ': ' + r.name); foodDraw();
+}
 function foodDraw() {
   const rows = foodRows(), c = S.profile.country, hasC = c && dishList(c).length;
   const tabs = [['dish', 'Dishes'], ['food', 'Foods (USDA)'], ['off', 'Packaged' + (isPlus() ? '' : ' 🔒')], ['mine', 'My foods']];
@@ -48,7 +60,7 @@ function foodDraw() {
   modal(`<h2>Add food</h2><div class="tabs">${MEALS.map(x => `<button class="chip ${FQ.meal === x ? 'on' : ''}" data-f="meal" data-v="${x}">${x}</button>`).join('')}</div>
   <div class="tabs">${tabs.map(t => `<button class="chip ${FQ.src === t[0] ? 'on' : ''}" data-f="src" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
   ${FQ.src !== 'off' ? `<input id="fq" placeholder="Search…" value="${esc(FQ.q)}" autocomplete="off">` : ''}${head}
-  <div id="flist">${rows.slice(0, 60).map((r, i) => `<div class="item" data-f="pick" data-i="${i}" style="cursor:pointer"><div class="grow"><b>${esc(r.name)}</b><div class="sm mu">${esc(r.sub)}</div></div><span class="badge ${r.badge}">${r.badge}</span><b style="min-width:42px;text-align:right">${Math.round(r.kcal)}</b></div>`).join('') || (FQ.src === 'mine' ? '<div class="empty">No saved foods yet. Add a custom food below.</div>' : FQ.src === 'off' ? '' : '<div class="empty">No match.</div>')}</div>
+  <div id="flist">${rows.slice(0, 60).map((r, i) => { const x = rowInfo(r); return `<div class="item frow" data-f="pick" data-i="${i}" style="cursor:pointer"><div class="grow"><b>${esc(r.name)}</b><div class="sm mu">${Math.round(x.kcal)} kcal, ${esc(x.serv)}</div><div class="sm mu">P ${r1(x.p)} g · C ${r1(x.c)} g · F ${r1(x.f)} g <span class="badge ${r.badge}">${r.badge}</span></div></div><button class="plus" data-f="quick" data-i="${i}" aria-label="Add ${esc(r.name)} to ${esc(FQ.meal)}">+</button></div>`; }).join('') || (FQ.src === 'mine' ? '<div class="empty">No saved foods yet. Add a custom food below.</div>' : FQ.src === 'off' ? '' : '<div class="empty">No match.</div>')}</div>
   <div class="sm mu" style="margin-top:8px">${FQ.src === 'dish' ? '"Estimate" means calories were computed from a typical home recipe using USDA ingredient values. Your portion will differ.' : ''}</div>
   <div class="row" style="margin-top:12px"><button class="sec grow" data-a="close">Close</button><button class="grow" data-f="custom">+ Custom food</button></div>`);
   window.__rows = rows;
@@ -148,6 +160,7 @@ document.addEventListener('click', e => {
   if (a === 'meal') { FQ.meal = b.dataset.v; foodDraw(); }
   else if (a === 'src') { if (b.dataset.v === 'off') { FQ.q = ''; } else FQ.q = ''; FQ.src = b.dataset.v; foodDraw(); }
   else if (a === 'scope') { FQ.all = b.dataset.v === '1'; foodDraw(); }
+  else if (a === 'quick') quickAdd(+b.dataset.i);
   else if (a === 'pick') qtyView(window.__rows[+b.dataset.i]);
   else if (a === 'custom') customFoodForm();
   else if (a === 'bc') offBarcode($('#f_bc').value);
