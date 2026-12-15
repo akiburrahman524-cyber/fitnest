@@ -111,12 +111,13 @@ function obCalc() {
   const adj = OB.goal === 'lose' ? -(OB.pace * 7700 / 7) : OB.goal === 'gain' ? 300 : 0; const raw = tdee + adj, kcal = Math.max(1200, Math.round(raw / 10) * 10);
   return { tdee: Math.round(tdee), kcal, floored: raw < 1200 };
 }
+function obHintText() { const m = []; if (!OB.c13) m.push('"I am 13 or older"'); if (!OB.priv) m.push('"I have read the privacy notice"'); return m.length ? 'Tick ' + m.join(' and ') + ' to continue.' : ''; }
 function obDraw() {
   const st = OB_STEPS[OB.step], n = OB_STEPS.length - 1;
   const head = OB.step > 0 ? `<div class="row sp" style="margin-bottom:6px"><button class="ghost" data-ob="back">‹ Back</button><div class="sm mu">${OB.step} of ${n}</div></div><div class="bar" style="margin:0 0 12px"><i style="width:${OB.step / n * 100}%"></i></div>` : '';
   const next = (label, dis) => `<button style="width:100%;margin-top:14px" data-ob="next" ${dis ? 'disabled' : ''}>${label || 'Continue'}</button>`;
   let h = '';
-  if (st === 'welcome') h = `<div style="text-align:center;padding:10px 0"><img src="icons/icon-192.png" width="84" height="84" alt="" style="border-radius:20px"><h1 style="font-size:28px;margin-top:12px">Welcome to FitNest</h1><div class="mu" style="margin:6px 0 16px">A free fitness and food tracker with foods from many countries. No ads. Your data is yours.</div></div>
+  if (st === 'welcome') h = `<div style="text-align:center;padding:10px 0"><img src="icons/icon-192.png" width="84" height="84" alt="" style="border-radius:20px"><h2 style="font-size:28px;margin:12px 0 0.67em">Welcome to FitNest</h2><div class="mu" style="margin:6px 0 16px">A free fitness and food tracker with foods from many countries. No ads. Your data is yours.</div></div>
     <div class="card sm"><div class="item"><div>🍽️</div><div class="grow">Dishes and foods from countries around the world, with calories and macros</div></div><div class="item"><div>🎯</div><div class="grow">A calorie target built around your goal and pace</div></div><div class="item"><div>🔒</div><div class="grow">Works without an account. Nothing leaves your device unless you choose</div></div></div>
     ${next('Get started')}<button class="ghost" style="width:100%" data-ob="login">I already have an account</button>`;
   if (st === 'goal') h = `<h2>What is your main goal?</h2><div class="sub">You can change this any time.</div>${[['lose', '🔻', 'Lose weight'], ['maintain', '⚖️', 'Maintain my weight'], ['gain', '💪', 'Gain weight / build muscle'], ['eat', '🥗', 'Eat healthier']].map(g => `<button class="opt ${OB.goal === g[0] ? 'on' : ''}" data-ob="goal" data-v="${g[0]}"><span>${g[1]}</span>${g[2]}</button>`).join('')}${next()}`;
@@ -131,7 +132,7 @@ function obDraw() {
   if (st === 'consent') h = `<h2>Privacy and permissions</h2><div class="sm mu" style="margin-bottom:8px">${PRIV_SHORT}</div><button class="sec sm" data-a="privacy">Read the full notice</button>
     <label class="chk-l"><input id="ob_13" type="checkbox" ${OB.c13 ? 'checked' : ''}><span>I am 13 or older.</span></label>
     <label class="chk-l"><input id="ob_pr" type="checkbox" ${OB.priv ? 'checked' : ''}><span>I have read the privacy notice and I agree to FitNest storing my entries on this device.</span></label>
-    <div class="card sm" style="margin-top:10px"><b>Permissions</b><div class="item"><div>📍</div><div class="grow">Location: only if you open the live tracker. Your browser will ask then. Optional.</div></div><div class="item"><div>📷</div><div class="grow">Camera: only if you scan a barcode (Plus). Optional.</div></div><div class="item"><div>🔔</div><div class="grow">No notifications, no contacts, no health-sensor access.</div></div></div>${next('Agree and continue', !(OB.c13 && OB.priv))}`;
+    <div class="card sm" style="margin-top:10px"><b>Permissions</b><div class="item"><div>📍</div><div class="grow">Location: only if you open the live tracker. Your browser will ask then. Optional.</div></div><div class="item"><div>📷</div><div class="grow">Camera: only if you scan a barcode (Plus). Optional.</div></div><div class="item"><div>🔔</div><div class="grow">No notifications, no contacts, no health-sensor access.</div></div></div><div class="sm mu" id="ob_hint" style="margin:10px 0 0">${obHintText()}</div>${next('Agree and continue', !(OB.c13 && OB.priv))}`;
   if (st === 'account') h = `<h2>Save your progress?</h2><div class="sub">An account is optional. It lets you back up your data and use it on another device.</div><button style="width:100%" data-ob="signup">Create account</button><button class="sec" style="width:100%;margin-top:8px" data-ob="login">Log in</button><button class="ghost" style="width:100%;margin-top:8px" data-ob="next">Continue without an account</button><div class="sm mu" style="margin-top:8px">You can create one later in More.</div>`;
   if (st === 'plan') h = `<h2>Pick a plan</h2><div class="sub">Free has everything you need to log food and training.</div>
     <div class="card"><h3>FREE</h3>${FREE_FEATURES.map(f => `<div class="item sm"><div style="color:var(--ac)">✓</div><div class="grow">${f}</div></div>`).join('')}</div>
@@ -140,7 +141,7 @@ function obDraw() {
   const m = $('#modal'); m.innerHTML = '<div class="sheet full">' + head + h + '</div>'; m.hidden = false; m.onclick = null;
   m.querySelector('.sheet').scrollTop = 0;
   const c = $('#ob_c'); if (c) c.onchange = () => { OB.country = c.value; $('#ob_cn').innerHTML = cInfo(OB.country); };
-  ['ob_13', 'ob_pr'].forEach(id => { const x = $('#' + id); if (x) x.onchange = () => { OB.c13 = $('#ob_13').checked; OB.priv = $('#ob_pr').checked; document.querySelector('[data-ob=next]').disabled = !(OB.c13 && OB.priv); }; });
+  ['ob_13', 'ob_pr'].forEach(id => { const x = $('#' + id); if (x) x.onchange = () => { OB.c13 = $('#ob_13').checked; OB.priv = $('#ob_pr').checked; document.querySelector('[data-ob=next]').disabled = !(OB.c13 && OB.priv); const hh = $('#ob_hint'); if (hh) hh.textContent = obHintText(); }; });
 }
 function cInfo(c) { if (!c) return ''; const n = DB.dishes.filter(d => d.cc.includes(c)).length; return n ? `${n} dishes from ${esc(countryName(c))} are in our list, plus USDA foods.` : `We do not have a dish list for ${esc(countryName(c))} yet. You will see general USDA foods, can search packaged foods (Plus), and can add your own foods.`; }
 function obNext() {
