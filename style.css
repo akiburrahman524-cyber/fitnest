@@ -54,4 +54,4 @@ body.dark .badge.USDA{background:#1e3a8a;color:#bfdbfe}body.dark .badge.Estimate
 .vis{width:44px;height:44px;min-width:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:hsl(var(--h) 65% 91%);color:hsl(var(--h) 55% 30%)}body.dark .vis{background:hsl(var(--h) 30% 22%);color:hsl(var(--h) 65% 78%)}.chip svg{vertical-align:-4px}
 /* FitNest: two h1 elements on one page; small buttons 34px tall.
    Change the second h1 in the markup to h2, then append this to the stylesheet. */
-.sec.sm, .ghost { min-height: 44px; }
+.sec.sm, .ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
